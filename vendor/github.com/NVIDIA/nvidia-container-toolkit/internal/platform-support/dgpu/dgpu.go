@@ -57,11 +57,20 @@ func NewForDevice(d device.Device, opts ...Option) (discover.Discover, error) {
 		return nil, errs
 	}
 
-	return discover.WithCache(
+	merged := discover.WithCache(
 		discover.FirstValid(
 			discoverers...,
 		),
-	), nil
+	)
+
+	appProfileDiscoverer, err := o.newNvidiaApplicationProfileHookDiscoverer(&toRequiredInfo{d})
+	if err != nil {
+		o.logger.Warningf("failed to create NVIDIA application profile hook discoverer: %v", err)
+	} else {
+		merged = discover.Merge(merged, appProfileDiscoverer)
+	}
+
+	return merged, nil
 }
 
 // NewForMigDevice creates a discoverer for the specified device and its associated MIG device.
