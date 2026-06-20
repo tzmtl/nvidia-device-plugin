@@ -41,6 +41,9 @@ const (
 	// container.
 	// Added in v1.17.8
 	DisableDeviceNodeModificationHook = HookName("disable-device-node-modification")
+	// UpdateNvidiaApplicationProfileHook writes the NVIDIA application profile
+	// that restricts graphics device visibility to the selected GPU minors.
+	UpdateNvidiaApplicationProfileHook = HookName("update-nvidia-application-profile")
 	// An EnableCudaCompatHook is used to enabled CUDA Forward Compatibility.
 	// Added in v1.17.5
 	EnableCudaCompatHook = HookName("enable-cuda-compat")
@@ -204,7 +207,7 @@ func (c cdiHookCreator) isDisabled(name HookName, args ...string) bool {
 
 	// still reject hooks that require args if none were provided
 	switch name {
-	case CreateSymlinksHook, ChmodHook:
+	case CreateSymlinksHook, ChmodHook, UpdateNvidiaApplicationProfileHook:
 		return len(args) == 0
 	}
 	return false
@@ -226,6 +229,12 @@ func (c cdiHookCreator) transformArgs(name HookName, args ...string) []string {
 		var transformedArgs = []string{"--mode", "755"}
 		for _, arg := range args {
 			transformedArgs = append(transformedArgs, "--path", arg)
+		}
+		return transformedArgs
+	case UpdateNvidiaApplicationProfileHook:
+		var transformedArgs []string
+		for _, arg := range args {
+			transformedArgs = append(transformedArgs, "--gpu-minor", arg)
 		}
 		return transformedArgs
 	default:
